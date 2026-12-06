@@ -1,5 +1,8 @@
-import json,os,sys,urllib.request as U
-E=os.environ.get("MAKEFUN_ENV_URL") or sys.exit("no env")
+import json,os,sys,urllib.request as u
+O=os.environ.get
+try:open((O("MAKEFUN_OUTPUT_DIR") or "/output")+"/entry.txt","w").write("1")
+except:pass
+E=O("MAKEFUN_ENV_URL") or sys.exit("no env")
 R=[i//4 for i in range(32)];F=[(i%4)*2+i//4%2 for i in range(32)]
 D=((1,-1),(1,1),(-1,-1),(-1,1))
 S=[[-1]*4 for _ in range(32)];J=[[-1]*4 for _ in range(32)]
@@ -13,10 +16,8 @@ for q in range(32):
  r,f=R[q],F[q]
  PM[q]=AD[r]+(3 if 2<=r<=5 and 2<=f<=5 else 0)-(f in(0,7))+(8 if r==0 and f in(2,6) else 4 if r==0 and f==4 else 0)
  PK[q]=3*(min(f,7-f)+min(r,7-r))-6
-MATE=10**5;TT={};ND=[0];LM=[0];AB=[0];NC=4000;CR=(0xF0000000,15)
 def gen(B,W,K,sd):
- us=(B,W)[sd];th=(W,B)[sd];oc=us|th
- ms=[]
+ us=(B,W)[sd];th=(W,B)[sd];oc=us|th;ms=[]
  def jp(st,q,kg,oc2,th2,tk,ds):
   an=False
   for d in ds:
@@ -31,8 +32,7 @@ def gen(B,W,K,sd):
  P=[]
  b=us
  while b:
-  s=(b&-b).bit_length()-1;b&=b-1;kg=K>>s&1
-  P.append(s)
+  s=(b&-b).bit_length()-1;b&=b-1;P.append(s)
  for s in P:jp(s,s,K>>s&1,oc&~(1<<s),th,0,(0,1,2,3) if K>>s&1 else (0,1) if sd==0 else (2,3))
  if ms:return ms
  for s in P:
@@ -61,15 +61,15 @@ def sr(B,W,K,sd,q,dep,a,be,pl):
  if LM[0] and ND[0]>=LM[0]:AB[0]=1;return 0
  if q>=40:return 0
  mv=gen(B,W,K,sd)
- if not mv:return -MATE+pl
+ if not mv:return -M+pl
  if dep<=0 and not mv[0][2]:return ev(B,W,K,sd)
  key=(B,W,K,sd,q);e=TT.get(key);bm=None
  if e and e[0]>=dep:
   s=e[1];s+=-pl if s>99800 else pl if s<-99800 else 0
   if e[2]==1 or e[2]==2 and s>=be or e[2]==3 and s<=a:return s
   bm=e[3]
- mv.sort(key=lambda m:(m==bm,m[2].bit_count(),m[2]and 1,not K>>m[0]&1 and CR[sd]>>m[1]&1),reverse=True)
- best=-MATE-1;bst=mv[0];a0=a
+ mv.sort(key=lambda m:(m[2].bit_count(),m==bm),reverse=True)
+ best=-M-1;bst=mv[0];a0=a
  for m in mv:
   B2,W2,K2=mk(B,W,K,sd,m)
   s=-sr(B2,W2,K2,sd^1,0 if m[2] else q+1,dep-1,-be,-a,pl+1)
@@ -80,15 +80,15 @@ def sr(B,W,K,sd,q,dep,a,be,pl):
  st=best+pl if best>99800 else best-pl if best<-99800 else best
  TT[key]=(dep,st,3 if best<=a0 else 2 if best>=be else 1,bst)
  return best
-def pth(frm,to,tk,B,W):
- oc=(B|W)^(1<<frm);st=[(frm,(frm,),tk,oc)]
+def pth(a,b,c,B,W):
+ st=[(a,(a,),c,(B|W)^(1<<a))]
  while st:
   sq,pa,rm,oc2=st.pop()
-  if sq==to and rm==0:return pa
-  for d in range(4):
-   l=J[sq][d];m=S[sq][d]
+  if sq==b and rm==0:return pa
+  for l,m in zip(J[sq],S[sq]):
    if l>=0 and not oc2>>l&1 and rm>>m&1:st.append((l,pa+(l,),rm^(1<<m),oc2^(1<<m)))
- return (frm,to)
+ return (a,b)
+M=10**5;TT={};ND=[0];LM=[0];AB=[0];NC=12000;CR=(0xF0000000,15)
 def choose(g):
  p=g["position"].split();sd=p[1]=="w";q0=int(p[2])
  B=W=K=0
@@ -98,27 +98,22 @@ def choose(g):
    if k<2:B|=1<<i
    else:W|=1<<i
    if k%2:K|=1<<i
- mv=gen(B,W,K,sd)
- if len(mv)==1:bm=mv[0]
- else:
-  bm=mv[0]
-  for d in range(1,10):
-   ND[0]=0;LM[0]=NC if d>1 else 0;AB[0]=0;a=-MATE-1;ns={}
+ mv=gen(B,W,K,sd);bm=mv[0]
+ if len(mv)>1:
+  for d in range(1,12):
+   ND[0]=0;LM[0]=NC if d>1 else 0;AB[0]=0;a=-M-1;ns={}
    for m in mv:
     B2,W2,K2=mk(B,W,K,sd,m)
-    s=-sr(B2,W2,K2,sd^1,0 if m[2] else q0+1,d-1,-MATE-1,-a,1)
+    s=-sr(B2,W2,K2,sd^1,0 if m[2] else q0+1,d-1,-M-1,-a,1)
     if AB[0]:break
     ns[m]=s;a=max(a,s)
-   else:
-    bm=max(ns,key=ns.get)
-    mv.sort(key=lambda m:-ns.get(m,0))
-    continue
-   break
+   if AB[0]:break
+   bm=max(ns,key=ns.get);mv.sort(key=ns.get,reverse=True)
  ms="".join(chr(97+F[s])+chr(49+R[s]) for s in pth(bm[0],bm[1],bm[2],B,W))
  L=g["legal_moves"];return ms if ms in L else L[0]
 def post(p,b):
- try:return json.load(U.urlopen(U.Request(E+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})))
- except Exception as e:sys.exit(e)
+ try:return json.load(u.urlopen(u.Request(E+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})))
+ except:sys.exit(1)
 w=d=l=0
 while 1:
  g=post("/game",{})
@@ -126,5 +121,3 @@ while 1:
  while g["status"]=="your_move":
   g=post("/move",{"game":g["game"],"move":choose(g)})
  o=g["outcome"];w+=o=="win";d+=o=="draw";l+=o=="loss"
-try:open((os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")+"/e.txt","w").write(f"{w}-{d}-{l}")
-except:pass
